@@ -35,7 +35,7 @@ export function seriesFor(exIds: string[], name: string | null, workouts: Workou
   return pts;
 }
 
-export function Chart(props: { points: Point[]; unit: string }) {
+export function Chart(props: { points: Point[]; unit: string; label?: string; digits?: number; minRange?: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const [wd, setW] = useState(320);
   useEffect(() => {
@@ -52,20 +52,22 @@ export function Chart(props: { points: Point[]; unit: string }) {
   const vs = pts.map((p) => p.v);
   let lo = Math.min(...vs);
   let hi = Math.max(...vs);
-  if (hi - lo < 5) {
-    lo -= 2.5;
-    hi += 2.5;
+  const minRange = props.minRange ?? 5;
+  if (hi - lo < minRange) {
+    const pad2 = (minRange - (hi - lo)) / 2;
+    lo -= pad2;
+    hi += pad2;
   }
   const x = (i: number) => pad.l + (pts.length === 1 ? (wd - pad.l - pad.r) / 2 : (i / (pts.length - 1)) * (wd - pad.l - pad.r));
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (h - pad.t - pad.b);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
   return (
-    <svg ref={ref} class="chart" viewBox={`0 0 ${wd} ${h}`} role="img" aria-label={`1RM estimado: de ${num(pts[0].v)} a ${num(pts[pts.length - 1].v)} ${props.unit}`}>
+    <svg ref={ref} class="chart" viewBox={`0 0 ${wd} ${h}`} role="img" aria-label={`${props.label ?? '1RM estimado'}: de ${num(pts[0].v)} a ${num(pts[pts.length - 1].v)} ${props.unit}`}>
       {[lo, (lo + hi) / 2, hi].map((v) => (
         <>
           <line class="grid" x1={pad.l} x2={wd - pad.r} y1={y(v)} y2={y(v)} />
           <text x={wd - pad.r + 6} y={y(v) + 4}>
-            {num(v, 0)}
+            {num(v, props.digits ?? 0)}
           </text>
         </>
       ))}

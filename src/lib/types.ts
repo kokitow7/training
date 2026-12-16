@@ -76,6 +76,27 @@ export interface Routine {
 
 export type Unit = 'kg' | 'lb';
 
+export type Sex = 'm' | 'f';
+/** Ritmo para bajar grasa: mantener, 0,25 % o 0,5 % del peso por semana. */
+export type Goal = 'maintain' | 'slow' | 'moderate';
+
+/** Datos del cuerpo y objetivo para calcular calorías y proteína. Pesos en kg. */
+export interface Body {
+  sex: Sex | null;
+  birthYear: number | null;
+  /** Estatura en cm. */
+  height: number | null;
+  /** Gasto en reposo escrito a mano (kcal/día), p. ej. el que muestra Zepp. */
+  restingKcal: number | null;
+  goal: Goal;
+  /** Gramos de proteína por kg de peso. */
+  proteinPerKg: number;
+  /** Ajuste acumulado de calorías según la tendencia del peso. */
+  kcalAdjust: number;
+  /** Fecha (AAAA-MM-DD) del último ajuste aplicado. */
+  adjustedOn: string | null;
+}
+
 export interface Settings {
   unit: Unit;
   oneRM: Partial<Record<Lift, number>>;
@@ -84,6 +105,27 @@ export interface Settings {
   schedule: Record<SessionKey, number>;
   bodyWeight: number | null;
   sound: boolean;
+  body: Body;
+}
+
+/** Un registro de peso corporal por día. */
+export interface WeightEntry {
+  date: string;
+  kg: number;
+}
+
+/** Lo último que llegó desde el Atajo de Salud. Listas por día, del más antiguo al más reciente. */
+export interface HealthImport {
+  at: string;
+  raw: string;
+  active: number[];
+  resting: number[];
+  steps: number[];
+  restingHR: number[];
+  /** Minutos dormidos en la última noche, si el Atajo los trae. */
+  sleepMin: number | null;
+  /** Último peso guardado en Salud, si el Atajo lo trae. */
+  weight: number | null;
 }
 
 export interface SetLog {

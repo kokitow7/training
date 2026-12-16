@@ -23,6 +23,11 @@ export const Icon = {
       <path d="M17.5 7.5H23V13" />
     </svg>
   ),
+  health: () => (
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 23s-9.5-5.6-9.5-11.8C4.5 8.2 6.8 6 9.6 6c1.9 0 3.5 1 4.4 2.6C14.9 7 16.5 6 18.4 6c2.8 0 5.1 2.2 5.1 5.2C23.5 17.4 14 23 14 23z" />
+    </svg>
+  ),
   settings: () => (
     <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 8h12M20 8h4M4 14h4M12 14h12M4 20h10M18 20h6" />

@@ -63,6 +63,58 @@ await page.getByLabel('Peso de la serie').fill('90');
 await page.getByLabel('Reps de la serie').fill('5');
 await shot('03-ajustes');
 
+// Datos inventados con el formato del Atajo «Entreno Salud» (no son de nadie).
+const HEALTH_TEXT = [
+  'ENTRENO',
+  'activa: 210 kcal', '640 kcal', '585 kcal', '720 kcal', '610 kcal', '655 kcal', '598 kcal', '95 kcal',
+  'reposo: 1.020 kcal', '1.842 kcal', '1.851 kcal', '1.839 kcal', '1.860 kcal', '1.848 kcal', '1.855 kcal', '540 kcal',
+  'pasos: 2.410', '9.812', '8.120', '10.540', '7.905', '9.330', '8.760', '1.210',
+  'fc: 57', '56', '58', '57', '56', '57', '63',
+  'sueño: Núcleo 3 h 05 min', 'Profundo 0 h 55 min', 'REM 1 h 20 min', 'Despierto 25 min',
+].join('\n');
+
+/** Registra pesos de días anteriores directamente en IndexedDB y recarga la app. */
+async function seedWeights(p, today, days, start, perWeek) {
+  await p.evaluate(
+    async ({ today, days, start, perWeek }) => {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open('entreno', 2);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction('weights', 'readwrite');
+      for (let i = 0; i < days; i += 2) {
+        const d = new Date(`${today}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - (days - i));
+        const kg = Math.round((start + (perWeek / 7) * i + Math.sin(i) * 0.25) * 10) / 10;
+        tx.objectStore('weights').put({ date: d.toISOString().slice(0, 10), kg });
+      }
+      await new Promise((res) => (tx.oncomplete = res));
+      db.close();
+    },
+    { today, days, start, perWeek },
+  );
+  await p.reload();
+  await p.getByRole('heading', { name: 'Hoy', exact: true }).waitFor({ timeout: 20000 });
+}
+
+/** Copia el texto del Atajo al portapapeles y lo pega en la pestaña Salud. */
+async function pasteHealth(p, context) {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.evaluate((t) => navigator.clipboard.writeText(t), HEALTH_TEXT);
+  await p.evaluate(() => sessionStorage.setItem('entreno.await', '1'));
+  await p.getByRole('button', { name: 'Salud', exact: true }).click();
+  await p.getByRole('button', { name: 'Pegar datos de Salud' }).click();
+  const manual = p.getByRole('dialog', { name: 'Pegar datos' });
+  if (await manual.isVisible().catch(() => false)) {
+    await p.getByLabel('Texto del Atajo').fill(HEALTH_TEXT);
+    await p.getByRole('button', { name: 'Usar estos datos' }).click();
+  }
+  await p.getByText('Datos de Salud actualizados').waitFor();
+  await p.getByRole('button', { name: 'Pegar datos de Salud' }).waitFor({ state: 'detached' });
+  await p.clock.runFor(3000);
+}
+
 async function doSession(when, label) {
   step(`sesión ${label}`);
   await page.clock.setSystemTime(new Date(when));
@@ -116,6 +168,45 @@ await shot('11-progreso');
 await page.getByRole('button', { name: /Sentadilla/ }).first().click();
 await shot('12-grafica');
 
+step('salud: calorías, proteína, peso y datos del Atajo');
+await page.clock.setSystemTime(new Date('2026-12-20T07:30:00-05:00'));
+await page.getByRole('button', { name: 'Salud', exact: true }).click();
+await page.getByRole('heading', { name: 'Salud', exact: true }).waitFor();
+await shot('15-salud-vacia');
+await seedWeights(page, '2026-12-20', 22, 82.4, -0.15);
+await pasteHealth(page, ctx);
+await page.getByLabel('Peso de hoy').fill('81,6');
+await page.getByLabel('Gasto en reposo').fill('1850');
+await page.getByLabel('Sexo').selectOption('m');
+await page.getByLabel('Año de nacimiento').fill('1995');
+await page.getByLabel('Estatura').fill('176');
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.getByText('Para comer hoy').waitFor();
+await shot('16-salud');
+await page.getByRole('heading', { name: 'Peso', exact: true }).scrollIntoViewIfNeeded();
+await page.evaluate(() => window.scrollBy(0, -60));
+await shot('17-salud-peso');
+await page.getByRole('button', { name: /Bajar \d+ kcal al día/ }).click();
+await page.getByText('Objetivo ajustado').waitFor();
+await page.clock.runFor(3000);
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.getByRole('button', { name: 'Cómo lo calculo' }).click();
+await page.getByRole('dialog').waitFor();
+await shot('18-como-calculo');
+await page.getByRole('button', { name: 'Listo' }).click();
+await page.getByRole('button', { name: 'Ver lo que llegó' }).click();
+await page.getByRole('dialog').waitFor();
+await shot('19-lo-que-llego');
+await page.getByRole('button', { name: 'Listo' }).click();
+await page.getByRole('button', { name: 'Crear el Atajo' }).click();
+await page.getByRole('heading', { name: 'Crear el Atajo' }).waitFor();
+await shot('20-crear-atajo');
+await page.getByRole('button', { name: 'Volver a Salud' }).click();
+await page.getByRole('button', { name: 'Hoy', exact: true }).click();
+await page.getByText('Para comer hoy').scrollIntoViewIfNeeded();
+await page.evaluate(() => window.scrollBy(0, 120));
+await shot('21-hoy-con-salud');
+
 step('modo oscuro');
 const dark = await browser.newContext({ ...iphone, colorScheme: 'dark', storageState: await ctx.storageState() });
 const p2 = await dark.newPage();
@@ -135,6 +226,13 @@ await shot('13-hoy-oscuro', p2);
 await p2.getByRole('button', { name: 'Empezar', exact: true }).click();
 await p2.locator('section.ex').first().locator('button.check').first().click();
 await shot('14-sesion-oscuro', p2);
+await p2.getByRole('button', { name: 'Volver a Hoy' }).click();
+await seedWeights(p2, '2026-12-20', 22, 82.4, -0.15);
+await pasteHealth(p2, dark);
+await p2.getByLabel('Peso de hoy').fill('81,6');
+await p2.getByLabel('Gasto en reposo').fill('1850');
+await p2.evaluate(() => window.scrollTo(0, 0));
+await shot('22-salud-oscuro', p2);
 
 await browser.close();
 if (errors.length) {

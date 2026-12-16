@@ -1,18 +1,21 @@
 import { useNav } from '../nav';
-import { duration, longDate, WEEKDAYS_SHORT } from '../lib/format';
+import { duration, longDate, num, WEEKDAYS_SHORT } from '../lib/format';
 import { allSlots, doneCount, keyForWeekday, nextSlot } from '../lib/schedule';
 import { saveWorkout, useApp } from '../lib/store';
 import type { Lift, SessionKey } from '../lib/types';
 import { displayName, newWorkout } from '../lib/workout';
 import { Art, Group, Page, Row } from '../ui';
+import { nutritionFor, ReadinessNotes } from './Health';
 
 const LIFT_NAMES: Record<Lift, string> = { squat: 'sentadilla', bench: 'press de banca', deadlift: 'peso muerto' };
 
 export function Today() {
-  const { routine, settings, workouts } = useApp();
+  const app = useApp();
+  const { routine, settings, workouts } = app;
   const nav = useNav();
   if (!routine) return null;
   const now = new Date();
+  const food = nutritionFor(app, now);
   const active = workouts.find((w) => !w.finishedAt);
   const next = nextSlot(routine, workouts);
   const done = doneCount(routine, workouts);
@@ -109,6 +112,18 @@ export function Today() {
           <Row label="Completar ajustes" onClick={() => nav.setTab('settings')} accent />
         </Group>
       )}
+
+      {food.t ? (
+        <Group>
+          <Row label="Para comer hoy" sub={`${num(food.t.kcal, 0)} kcal · ${num(food.t.protein, 0)} g de proteína`} onClick={() => nav.setTab('health')} />
+        </Group>
+      ) : (
+        <Group footer="Con tu peso y tu gasto en reposo te digo cuántas calorías y proteína comer cada día.">
+          <Row label="Calcular calorías y proteína" accent onClick={() => nav.setTab('health')} />
+        </Group>
+      )}
+
+      {!active && <ReadinessNotes ready={food.ready} />}
 
       <Group header="Esta semana">
         <div class="week-strip">

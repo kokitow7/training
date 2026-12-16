@@ -144,13 +144,6 @@ export function SettingsScreen() {
         ))}
       </Group>
 
-      <Group header="Tu cuerpo" footer="Lo usaré para calcular tus calorías y proteína cuando conectemos Salud.">
-        <div class="row">
-          <span class="grow">Peso corporal</span>
-          <NumField class="inline num" label="Peso corporal" value={settings.bodyWeight} placeholder={unit} onChange={(v) => void updateSettings({ bodyWeight: v })} />
-        </div>
-      </Group>
-
       <Group>
         <div class="row">
           <span class="grow">Sonido al terminar el descanso</span>

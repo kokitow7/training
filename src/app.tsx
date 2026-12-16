@@ -4,6 +4,7 @@ import { open } from './lib/crypto';
 import { load, setRoutine, useApp } from './lib/store';
 import type { Routine } from './lib/types';
 import { NavCtx, type Nav, type Route, type Tab } from './nav';
+import { HealthScreen, ShortcutGuide } from './screens/Health';
 import { HistoryScreen, WorkoutDetail } from './screens/History';
 import { PreviewScreen, ProgramScreen, WarmupScreen } from './screens/Program';
 import { ExerciseProgress, ProgressScreen } from './screens/Progress';
@@ -17,6 +18,7 @@ const TABS: { tab: Tab; label: string; icon: () => JSX.Element }[] = [
   { tab: 'today', label: 'Hoy', icon: Icon.today },
   { tab: 'history', label: 'Historial', icon: Icon.history },
   { tab: 'progress', label: 'Progreso', icon: Icon.progress },
+  { tab: 'health', label: 'Salud', icon: Icon.health },
   { tab: 'settings', label: 'Ajustes', icon: Icon.settings },
 ];
 
@@ -38,7 +40,7 @@ async function refreshRoutine() {
 export function App() {
   const app = useApp();
   const [tab, setTabState] = useState<Tab>('today');
-  const [stacks, setStacks] = useState<Record<Tab, Route[]>>({ today: [], history: [], progress: [], settings: [] });
+  const [stacks, setStacks] = useState<Record<Tab, Route[]>>({ today: [], history: [], progress: [], health: [], settings: [] });
 
   useEffect(() => {
     void load().then(() => void refreshRoutine());
@@ -102,9 +104,13 @@ export function App() {
       case 'warmup':
         view = <WarmupScreen />;
         break;
+      case 'shortcut':
+        view = <ShortcutGuide />;
+        break;
     }
   } else {
-    view = tab === 'today' ? <Today /> : tab === 'history' ? <HistoryScreen /> : tab === 'progress' ? <ProgressScreen /> : <SettingsScreen />;
+    view =
+      tab === 'today' ? <Today /> : tab === 'history' ? <HistoryScreen /> : tab === 'progress' ? <ProgressScreen /> : tab === 'health' ? <HealthScreen /> : <SettingsScreen />;
   }
   const hideTabs = top?.r === 'session';
 
